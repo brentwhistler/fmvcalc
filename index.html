@@ -1,0 +1,1361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ecovillage Fair Market Value (FMV) Calculator</title>
+  <!-- ExcelJS for styled .xlsx export & import with live formulas -->
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+  <style>
+    :root {
+      --bg: #f6f7f4;
+      --surface: #ffffff;
+      --surface-muted: #f0f3ec;
+      --border: #d8dfd0;
+      --border-strong: #b6c2aa;
+      --primary: #2c4c3b;
+      --primary-hover: #213a2d;
+      --primary-light: #e7efe9;
+      --accent: #b86b35;
+      --text: #1e2621;
+      --text-muted: #56635b;
+      --danger: #b42318;
+      --danger-bg: #fef3f2;
+      --success: #166534;
+      --success-bg: #dcfce7;
+      --warn-bg: #fef9c3;
+      --warn-text: #854d0e;
+      --radius: 10px;
+      --shadow: 0 2px 10px rgba(30, 38, 33, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 1.5rem 1.5rem 1.75rem;
+      border-bottom: 4px solid var(--accent);
+    }
+
+    .header-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    header p {
+      margin: 0.25rem 0 0;
+      color: #d7e4dc;
+      font-size: 0.92rem;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      align-items: center;
+    }
+
+    button, .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.58rem 0.95rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      text-decoration: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover {
+      background: #9f5929;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.24);
+    }
+
+    .btn-outline {
+      background: var(--surface);
+      color: var(--primary);
+      border-color: var(--border-strong);
+    }
+    .btn-outline:hover {
+      background: var(--surface-muted);
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 1.5rem auto 3rem;
+      padding: 0 1.25rem;
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.35rem 1.5rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .card h2 {
+      margin: 0 0 0.35rem;
+      font-size: 1.15rem;
+      color: var(--primary);
+    }
+
+    .card-sub {
+      margin: 0 0 1.1rem;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .alert {
+      padding: 0.85rem 1rem;
+      border-radius: 8px;
+      margin-bottom: 1.25rem;
+      font-size: 0.9rem;
+      border: 1px solid transparent;
+      display: none;
+    }
+    .alert.show {
+      display: block;
+    }
+    .alert-error {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border-color: #fecdca;
+    }
+    .alert-success {
+      background: var(--success-bg);
+      color: var(--success);
+      border-color: #bbf7d0;
+    }
+    .alert-warn {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-color: #fde047;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 0.9rem;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    label {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="date"],
+    textarea,
+    select {
+      width: 100%;
+      padding: 0.52rem 0.68rem;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      font-size: 0.92rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(44, 76, 59, 0.14);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 54px;
+    }
+
+    /* Feature Items */
+    .feature-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem 1.1rem;
+      margin-bottom: 0.95rem;
+      background: #fcfdfb;
+      transition: border-color 0.15s ease;
+    }
+
+    .feature-item:hover {
+      border-color: var(--border-strong);
+    }
+
+    .feature-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.75rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .feature-title {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--primary);
+    }
+
+    .feature-badges {
+      display: flex;
+      gap: 0.45rem;
+      flex-shrink: 0;
+    }
+
+    .badge {
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 0.18rem 0.52rem;
+      border-radius: 999px;
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .feature-instructions {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      background: var(--surface-muted);
+      padding: 0.55rem 0.75rem;
+      border-radius: 6px;
+      margin-bottom: 0.75rem;
+      white-space: pre-line;
+    }
+
+    .feature-inputs {
+      display: grid;
+      grid-template-columns: 150px 1fr;
+      gap: 0.85rem;
+      align-items: start;
+    }
+
+    @media (max-width: 600px) {
+      .feature-inputs {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Modifiers Table */
+    .mod-row {
+      display: grid;
+      grid-template-columns: 140px 1fr;
+      gap: 0.75rem;
+      margin-bottom: 0.65rem;
+      align-items: center;
+    }
+
+    /* Sticky Summary Panel */
+    .summary-panel {
+      position: sticky;
+      top: 1.25rem;
+    }
+
+    .hero-price {
+      background: var(--primary);
+      color: #fff;
+      border-radius: 9px;
+      padding: 1.15rem;
+      text-align: center;
+      margin-bottom: 1rem;
+    }
+
+    .hero-price .label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #cfe0d6;
+    }
+
+    .hero-price .amount {
+      font-size: 2.1rem;
+      font-weight: 800;
+      margin: 0.25rem 0;
+      letter-spacing: -0.02em;
+    }
+
+    .hero-price .sub {
+      font-size: 0.82rem;
+      color: #d7e4dc;
+    }
+
+    .stat-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+
+    .stat-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 0.52rem 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+      gap: 0.5rem;
+    }
+
+    .stat-list li:last-child {
+      border-bottom: none;
+    }
+
+    .stat-list .stat-label {
+      color: var(--text-muted);
+    }
+
+    .stat-list .stat-val {
+      font-weight: 700;
+      color: var(--text);
+      text-align: right;
+    }
+
+    .spec-footer {
+      margin-top: 0.85rem;
+      padding-top: 0.75rem;
+      border-top: 1px dashed var(--border-strong);
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .spec-hash {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: var(--surface-muted);
+      padding: 0.1rem 0.35rem;
+      border-radius: 4px;
+      color: var(--primary);
+    }
+
+    .instructions-box {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+    .instructions-box ol {
+      padding-left: 1.2rem;
+      margin: 0.4rem 0 0;
+    }
+    .instructions-box li {
+      margin-bottom: 0.35rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div>
+      <h1>Fair Market Value (FMV) Calculator</h1>
+      <p>Ecovillage Property Valuation Tool — Zero server storage; save &amp; reload via Excel (.xlsx)</p>
+    </div>
+    <div class="toolbar">
+      <button type="button" class="btn-secondary" onclick="document.getElementById('xlsxUpload').click()">
+        📂 Load Saved .xlsx
+      </button>
+      <input type="file" id="xlsxUpload" accept=".xlsx" style="display:none" onchange="handleXlsxUpload(event)" />
+
+      <button type="button" class="btn-secondary" onclick="document.getElementById('csvUpload').click()" title="Load a modified fmv-config.csv">
+        ⚙️ Load Config CSV
+      </button>
+      <input type="file" id="csvUpload" accept=".csv" style="display:none" onchange="handleCsvUpload(event)" />
+
+      <button type="button" class="btn-primary" onclick="exportToXlsx()">
+        ⬇️ Export to .xlsx
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <main>
+    <div id="statusBanner" class="alert" role="alert"></div>
+
+    <!-- Property Info -->
+    <section class="card">
+      <h2>1. Property &amp; Assessment Details</h2>
+      <p class="card-sub">Optional identifying info included on your exported Excel sheet.</p>
+      <div class="meta-grid">
+        <div class="field-group">
+          <label for="propertyName">Property / Lot Name</label>
+          <input type="text" id="propertyName" placeholder="e.g., Lot 14 — South Meadow" />
+        </div>
+        <div class="field-group">
+          <label for="assessorName">Prepared By</label>
+          <input type="text" id="assessorName" placeholder="Your name(s)" />
+        </div>
+        <div class="field-group">
+          <label for="assessmentDate">Date</label>
+          <input type="date" id="assessmentDate" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Feature Scoring -->
+    <section class="card">
+      <h2>2. Feature Scoring</h2>
+      <p class="card-sub">Score each building feature using the rubric below and provide a brief justification.</p>
+      <div id="featuresContainer"></div>
+    </section>
+
+    <!-- Square Footage & Modifiers -->
+    <section class="card">
+      <h2>3. Square Footage &amp; Sale Price Modifiers</h2>
+      <p class="card-sub">Enter the building's measured square footage and any flat dollar adjustments.</p>
+
+      <div class="meta-grid" style="margin-bottom: 1.15rem;">
+        <div class="field-group">
+          <label for="subjectSqft">Subject Square Footage (sq ft)</label>
+          <input type="number" id="subjectSqft" min="1" step="1" value="300" oninput="recalculate()" />
+        </div>
+      </div>
+
+      <label style="display:block; margin-bottom:0.45rem;">Flat Price Adjustments (Optional, in $)</label>
+      <p class="card-sub" style="margin-bottom:0.65rem;">Positive or negative dollar amounts added directly to the target sale price for unusual factors (e.g., extreme tax valuations, leasehold size).</p>
+
+      <div class="mod-row">
+        <input type="number" id="mod1Val" step="0.01" value="0" placeholder="$0.00" oninput="recalculate()" />
+        <input type="text" id="mod1Note" placeholder="Justification for modifier 1 (optional)" />
+      </div>
+      <div class="mod-row">
+        <input type="number" id="mod2Val" step="0.01" value="0" placeholder="$0.00" oninput="recalculate()" />
+        <input type="text" id="mod2Note" placeholder="Justification for modifier 2 (optional)" />
+      </div>
+      <div class="mod-row">
+        <input type="number" id="mod3Val" step="0.01" value="0" placeholder="$0.00" oninput="recalculate()" />
+        <input type="text" id="mod3Note" placeholder="Justification for modifier 3 (optional)" />
+      </div>
+    </section>
+  </main>
+
+  <!-- Right Sidebar: Live Summary -->
+  <aside class="summary-panel">
+    <div class="card">
+      <div class="hero-price">
+        <div class="label">Subject Target Sale Price</div>
+        <div class="amount" id="outTargetSalePrice">$0.00</div>
+        <div class="sub">List property at or below this amount</div>
+      </div>
+
+      <ul class="stat-list">
+        <li>
+          <span class="stat-label">Weighted Score</span>
+          <span class="stat-val" id="outWeightedScore">0 / 0</span>
+        </li>
+        <li>
+          <span class="stat-label">Percentile Ranking</span>
+          <span class="stat-val" id="outPercentile">0.0%</span>
+        </li>
+        <li>
+          <span class="stat-label">Baseline House Size</span>
+          <span class="stat-val" id="outBaselineSqft">400 sq ft</span>
+        </li>
+        <li>
+          <span class="stat-label">Size Variance</span>
+          <span class="stat-val" id="outSqftDiff">0 sq ft</span>
+        </li>
+        <li>
+          <span class="stat-label">Size PSF Modifier (capped ±30%)</span>
+          <span class="stat-val" id="outPsfModifier">0.00%</span>
+        </li>
+        <li>
+          <span class="stat-label">Adjusted Top Price / Sq Ft</span>
+          <span class="stat-val" id="outTopPsf">$100.00</span>
+        </li>
+        <li>
+          <span class="stat-label">Subject Target Price / Sq Ft</span>
+          <span class="stat-val" id="outSubjectPsf">$0.00</span>
+        </li>
+        <li>
+          <span class="stat-label">Flat Modifiers Total</span>
+          <span class="stat-val" id="outModifiersTotal">$0.00</span>
+        </li>
+      </ul>
+
+      <div class="spec-footer">
+        <div>Active Spec ID: <span class="spec-hash" id="outSpecHash">—</span></div>
+        <div id="configSourceLabel" style="margin-top:0.25rem;">Source: loading...</div>
+        <div style="margin-top:0.65rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
+          <button type="button" class="btn-outline" style="font-size:0.78rem; padding:0.35rem 0.65rem;" onclick="downloadCurrentCsv()">
+            Download Active CSV
+          </button>
+          <button type="button" class="btn-outline" style="font-size:0.78rem; padding:0.35rem 0.65rem;" onclick="resetForm()">
+            Reset Form
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card instructions-box">
+      <h2 style="font-size:1rem;">How It Works</h2>
+      <ol>
+        <li>Score each feature and add a brief justification.</li>
+        <li>Enter your measured square footage and any optional dollar modifiers.</li>
+        <li>Click <strong>Export to .xlsx</strong> to download a formatted spreadsheet with live formulas.</li>
+        <li>To edit later, click <strong>Load Saved .xlsx</strong>. Files built against outdated CSV weights or parameters are automatically rejected.</li>
+      </ol>
+    </div>
+  </aside>
+</div>
+
+<script>
+// Fallback CSV text matching fmv-config.csv so the HTML works even if opened directly via file:// without a local web server
+const EMBEDDED_DEFAULT_CSV = "RowType,Key,Name,Weight_or_Value,TopScore,Instructions_or_Notes\nFEATURE,,Electrical,1.0,5.0,\"0=none, or some existing with large enough problems that reworking is required; 1=hardwired or with minimal equipment but no power presently; 2=hardwired or with some equipment, with minimal ; 4=well functioning system that complies with code 5=perfectly functioning system with robust circuitry and equipment to perform at higher than standard capacity, with power generation to significantly reduce overhead costs. Off-grid and grid-tie do not affect value inherently.\"\nFEATURE,,Water,1.0,5.0,\"0=none, 1=some piping, 2=running water, 3=code-quality w/pumping system adequate for building occupancy level, 4= more complex/extensive installation, 5=all that + hot/cold running water\"\nFEATURE,,Insulation,1.0,5.0,\"0=none, 1=some, 2=completely insulated, 3=beyond standard code quality\"\nFEATURE,,Roof,1.5,5.0,\"0=inadequate/leaky,1=non-leaky currently,2=tight and durable, 3=code quality or above, 4=Extremely durable, 5=Amazing, resilient, experimental or otherwise gorgeous or self-curing.\"\nFEATURE,,Outdoor Infrastructure,0.5,5.0,\"+1 for each of Furnished patio, Garden Wall, Gazebo, other signification installation with a max of 5.\"\nFEATURE,,Climate comfort and efficiency(Air quality & moisture),1.0,5.0,\"0=ambient,1=wide temperature swings, moisture issues,2=adequate comfort requires active attention,3=more passively controlled humidity and temperature(not requiring active attention), high internal air quality, 4= simple technological systems (a/c etc..) 5=High end systems.\"\nFEATURE,,Water catchment,0.75,5.0,\"0=None,1=improvised/blue barrels,2=cistern or water storage,5=adequately sized,code-quality\"\nFEATURE,,Structural integrity,1.5,5.0,\"0=Very compromised, requiring remediation, 1=Some remediation needed, 2=Structurally sound, some ongoing maintenance will be needed, 5=Durable,  long term low maint\"\nFEATURE,,Interior finish quality,0.75,5.0,\"0=none, 1=partly done, 2=complete and basic, 3=artsy handcrafted, 4=2nd degree artsy & handcrafted, 5=3rd degree artsy & handcrafted\"\nFEATURE,,Exterior finish quality,1.0,5.0,\"0=Very compromised, requiring remediation, 1=Some remediation needed, 2=good condition, some ongoing maintenance will be needed\\, 5=Durable, long term low maint\"\nFEATURE,,Foundation,1.5,5.0,\"0=Very compromised, requiring remediation, 1=Some remediation needed, 2=Structurally sound, uncertain durability, 5=Durable, long term low maint\"\nFEATURE,,Level of completion,1.0,5.0,\"0=Lots of work, 1=half done, 2=almost 3 season habitable, 3=habitable,4=almost done, 5=complete\"\nFEATURE,,State of maintenance,1.0,5.0,\"0=poorly maintained active deterioration,1=not quite habitable,2=serious deferred maintenance, 3=moderate deferred maintenance or significant aesthetic issues 4=small backlog of maintenance items,5=fully maintained\"\nPARAM,top_price_per_sqft,Adjusted top price / sq foot of any regular sized house,100.0,,DRLT provides a realistic top price /sq foot for any home in the village from looking at median and top-priced sales and making necessary adjustments in case of anomaly\nPARAM,baseline_sqft,Baseline house square footage (a typical Dancing Rabbit house sq. footage),400.0,,Houses smaller than this get a higher price / sq foot due to cost of construction. Higher sq footage houses get a lower price / sq foot\nPARAM,per_sqft_modifier,Per square foot modifier,0.000375,,\"How much we are varying the price /sf up or down based on the variance from typical house sizes (bigger houses typically have lower PSF, smaller houses have higher PSF).\"\n";
+
+let currentConfig = {
+  features: [],
+  params: {},
+  paramMeta: [],
+  specHash: '',
+  rawCsv: ''
+};
+
+function getLocalTodayString() {
+  const d = new Date();
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+// Set today's date by default (using local timezone)
+document.getElementById('assessmentDate').value = getLocalTodayString();
+
+// RFC-4180 compliant CSV parser (handles quoted newlines and escaped quotes)
+function parseCSV(text) {
+  const rows = [];
+  let row = [];
+  let field = '';
+  let inQuotes = false;
+
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    const next = text[i + 1];
+
+    if (inQuotes) {
+      if (ch === '"' && next === '"') {
+        field += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        field += ch;
+      }
+    } else {
+      if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ',') {
+        row.push(field);
+        field = '';
+      } else if (ch === '\r' && next === '\n') {
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = '';
+        i++;
+      } else if (ch === '\n' || ch === '\r') {
+        row.push(field);
+        rows.push(row);
+        row = [];
+        field = '';
+      } else {
+        field += ch;
+      }
+    }
+  }
+  if (field.length > 0 || row.length > 0) {
+    row.push(field);
+    rows.push(row);
+  }
+  return rows.filter(r => r.some(cell => cell.trim() !== ''));
+}
+
+// Deterministic spec fingerprint so any change to weights, feature list, top scores, or row 19-21 params invalidates old .xlsx files
+function computeSpecHash(features, params) {
+  const canonical = JSON.stringify({
+    features: features.map(f => ({
+      name: f.feature.trim(),
+      weight: Number(f.weight),
+      topScore: Number(f.topScore)
+    })),
+    params: {
+      top_price_per_sqft: Number(params.top_price_per_sqft),
+      baseline_sqft: Number(params.baseline_sqft),
+      per_sqft_modifier: Number(params.per_sqft_modifier)
+    }
+  });
+  // FNV-1a 32-bit hash formatted as 8-char hex + feature count
+  let h = 0x811c9dc5;
+  for (let i = 0; i < canonical.length; i++) {
+    h ^= canonical.charCodeAt(i);
+    h = Math.imul(h, 0x01000193);
+  }
+  return 'FMV-' + features.length + '-' + (h >>> 0).toString(16).toUpperCase().padStart(8, '0');
+}
+
+function loadConfigFromCsvText(csvText, sourceLabel) {
+  const rows = parseCSV(csvText);
+  if (rows.length < 2) {
+    throw new Error('CSV file is empty or missing data rows.');
+  }
+
+  const header = rows[0].map(h => h.trim().toLowerCase());
+  const idxType = header.indexOf('rowtype');
+  const idxKey = header.indexOf('key');
+  const idxName = header.indexOf('name');
+  const idxVal = header.indexOf('weight_or_value');
+  const idxTop = header.indexOf('topscore');
+  const idxInst = header.indexOf('instructions_or_notes');
+
+  if (idxType === -1 || idxName === -1 || idxVal === -1) {
+    throw new Error('CSV headers must include RowType, Key, Name, Weight_or_Value, TopScore, Instructions_or_Notes.');
+  }
+
+  const features = [];
+  const params = {};
+  const paramMeta = [];
+
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    const rowType = (r[idxType] || '').trim().toUpperCase();
+    const key = (r[idxKey] || '').trim();
+    const name = (r[idxName] || '').trim();
+    const numVal = parseFloat(r[idxVal]);
+    const topScore = idxTop !== -1 ? parseFloat(r[idxTop]) : NaN;
+    const notes = idxInst !== -1 ? (r[idxInst] || '').trim() : '';
+
+    if (rowType === 'FEATURE') {
+      if (!name || isNaN(numVal) || isNaN(topScore)) {
+        throw new Error(`Invalid FEATURE row at line ${i + 1} in CSV.`);
+      }
+      features.push({
+        feature: name,
+        weight: numVal,
+        topScore: topScore,
+        instructions: notes
+      });
+    } else if (rowType === 'PARAM') {
+      if (!key || isNaN(numVal)) {
+        throw new Error(`Invalid PARAM row at line ${i + 1} in CSV.`);
+      }
+      params[key] = numVal;
+      paramMeta.push({ key, label: name, value: numVal, notes });
+    }
+  }
+
+  const requiredParams = ['top_price_per_sqft', 'baseline_sqft', 'per_sqft_modifier'];
+  for (const req of requiredParams) {
+    if (typeof params[req] !== 'number' || isNaN(params[req])) {
+      throw new Error(`Missing required parameter "${req}" in CSV.`);
+    }
+  }
+
+  if (features.length === 0) {
+    throw new Error('No FEATURE rows found in CSV.');
+  }
+
+  currentConfig = {
+    features,
+    params,
+    paramMeta,
+    specHash: computeSpecHash(features, params),
+    rawCsv: csvText
+  };
+
+  document.getElementById('outSpecHash').textContent = currentConfig.specHash;
+  document.getElementById('configSourceLabel').textContent = 'Source: ' + sourceLabel;
+  renderFeatures();
+  recalculate();
+}
+
+function renderFeatures(preservedValues = null) {
+  const container = document.getElementById('featuresContainer');
+  container.innerHTML = '';
+
+  currentConfig.features.forEach((f, idx) => {
+    const prev = preservedValues && preservedValues[idx] ? preservedValues[idx] : null;
+    const scoreVal = prev && prev.score !== '' ? prev.score : 0;
+    const justVal = prev ? prev.justification : '';
+
+    const div = document.createElement('div');
+    div.className = 'feature-item';
+    div.innerHTML = `
+      <div class="feature-header">
+        <span class="feature-title">${escapeHtml(f.feature)}</span>
+        <div class="feature-badges">
+          <span class="badge">Weight: ${f.weight}</span>
+          <span class="badge">Max Score: ${f.topScore}</span>
+        </div>
+      </div>
+      <div class="feature-instructions">${escapeHtml(f.instructions)}</div>
+      <div class="feature-inputs">
+        <div class="field-group">
+          <label for="score_${idx}">Score (0 – ${f.topScore})</label>
+          <input
+            type="number"
+            id="score_${idx}"
+            min="0"
+            max="${f.topScore}"
+            step="0.25"
+            value="${scoreVal}"
+            oninput="clampAndRecalc(this, ${f.topScore})"
+          />
+        </div>
+        <div class="field-group">
+          <label for="just_${idx}">Justification / Explanation</label>
+          <textarea id="just_${idx}" placeholder="Explain why this score applies...">${escapeHtml(justVal)}</textarea>
+        </div>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+function clampAndRecalc(inputEl, maxVal) {
+  let v = parseFloat(inputEl.value);
+  if (!isNaN(v)) {
+    if (v < 0) inputEl.value = 0;
+    if (v > maxVal) inputEl.value = maxVal;
+  }
+  recalculate();
+}
+
+function median3(a, b, c) {
+  return [a, b, c].sort((x, y) => x - y)[1];
+}
+
+function getCalculations() {
+  let weightedScore = 0;
+  let maxWeightedScore = 0;
+
+  currentConfig.features.forEach((f, idx) => {
+    const el = document.getElementById(`score_${idx}`);
+    const rawScore = el ? parseFloat(el.value) : 0;
+    const score = isNaN(rawScore) ? 0 : rawScore;
+    weightedScore += f.weight * score;
+    maxWeightedScore += f.weight * f.topScore;
+  });
+
+  const percentile = maxWeightedScore > 0 ? weightedScore / maxWeightedScore : 0;
+  const subjectSqft = Math.max(0, parseFloat(document.getElementById('subjectSqft').value) || 0);
+  const topPricePerSqft = currentConfig.params.top_price_per_sqft;
+  const baselineSqft = currentConfig.params.baseline_sqft;
+  const perSqftModifier = currentConfig.params.per_sqft_modifier;
+
+  const sqftDiff = subjectSqft - baselineSqft;
+  // Capped between -30% and +30% (smaller house -> positive PSF bump, larger house -> negative PSF bump)
+  const psfModifier = median3(-0.30, -(sqftDiff * perSqftModifier), 0.30);
+  const subjectTargetPsf = (topPricePerSqft * percentile) * (1 + psfModifier);
+
+  const mod1 = parseFloat(document.getElementById('mod1Val').value) || 0;
+  const mod2 = parseFloat(document.getElementById('mod2Val').value) || 0;
+  const mod3 = parseFloat(document.getElementById('mod3Val').value) || 0;
+  const modifiersTotal = mod1 + mod2 + mod3;
+
+  const targetSalePrice = (subjectSqft * subjectTargetPsf) + modifiersTotal;
+
+  return {
+    weightedScore,
+    maxWeightedScore,
+    percentile,
+    subjectSqft,
+    topPricePerSqft,
+    baselineSqft,
+    perSqftModifier,
+    sqftDiff,
+    psfModifier,
+    subjectTargetPsf,
+    mod1,
+    mod2,
+    mod3,
+    modifiersTotal,
+    targetSalePrice
+  };
+}
+
+function recalculate() {
+  const c = getCalculations();
+  const fmtCurrency = (n) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+
+  document.getElementById('outTargetSalePrice').textContent = fmtCurrency(c.targetSalePrice);
+  document.getElementById('outWeightedScore').textContent = `${c.weightedScore.toFixed(2).replace(/\.00$/, '')} / ${c.maxWeightedScore.toFixed(2).replace(/\.00$/, '')}`;
+  document.getElementById('outPercentile').textContent = `${(c.percentile * 100).toFixed(1)}%`;
+  document.getElementById('outBaselineSqft').textContent = `${c.baselineSqft.toLocaleString()} sq ft`;
+  document.getElementById('outSqftDiff').textContent = `${c.sqftDiff >= 0 ? '+' : ''}${c.sqftDiff.toLocaleString()} sq ft`;
+  document.getElementById('outPsfModifier').textContent = `${c.psfModifier >= 0 ? '+' : ''}${(c.psfModifier * 100).toFixed(2)}%`;
+  document.getElementById('outTopPsf').textContent = fmtCurrency(c.topPricePerSqft);
+  document.getElementById('outSubjectPsf').textContent = fmtCurrency(c.subjectTargetPsf);
+  document.getElementById('outModifiersTotal').textContent = fmtCurrency(c.modifiersTotal);
+}
+
+function showBanner(type, message) {
+  const el = document.getElementById('statusBanner');
+  el.className = `alert alert-${type} show`;
+  el.textContent = message;
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function clearBanner() {
+  const el = document.getElementById('statusBanner');
+  el.className = 'alert';
+  el.textContent = '';
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+// Export polished .xlsx with live Excel formulas + hidden spec validation sheet
+async function exportToXlsx() {
+  clearBanner();
+  if (typeof ExcelJS === 'undefined') {
+    showBanner('error', 'ExcelJS library failed to load. Please check your internet connection.');
+    return;
+  }
+
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'Ecovillage FMV Calculator';
+  wb.created = new Date();
+
+  const ws = wb.addWorksheet('FMV Valuation', {
+    views: [{ state: 'frozen', ySplit: 4 }]
+  });
+
+  // Palette: Forest Green & Warm Stone
+  const darkGreen = 'FF2C4C3B';
+  const midGreen = 'FF3F6652';
+  const lightGreen = 'FFE7EFE9';
+  const zebraFill = 'FFF7F9F6';
+  const accentFill = 'FFFDF4EC';
+  const borderGray = 'FFD0D7CE';
+
+  const thinBorder = {
+    top: { style: 'thin', color: { argb: borderGray } },
+    left: { style: 'thin', color: { argb: borderGray } },
+    bottom: { style: 'thin', color: { argb: borderGray } },
+    right: { style: 'thin', color: { argb: borderGray } }
+  };
+
+  // Title Block (Rows 1-3)
+  ws.mergeCells('A1:F1');
+  const titleCell = ws.getCell('A1');
+  titleCell.value = 'Ecovillage Fair Market Value (FMV) Assessment';
+  titleCell.font = { name: 'Calibri', size: 15, bold: true, color: { argb: 'FFFFFFFF' } };
+  titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: darkGreen } };
+  titleCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+  ws.getRow(1).height = 30;
+
+  const propName = document.getElementById('propertyName').value.trim() || 'Unspecified Property';
+  const assessor = document.getElementById('assessorName').value.trim() || 'Unspecified';
+  const assessDate = document.getElementById('assessmentDate').value || getLocalTodayString();
+
+  ws.mergeCells('A2:F2');
+  const metaCell = ws.getCell('A2');
+  metaCell.value = `Property: ${propName}   |   Prepared By: ${assessor}   |   Date: ${assessDate}   |   Spec ID: ${currentConfig.specHash}`;
+  metaCell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF1E2621' } };
+  metaCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: lightGreen } };
+  metaCell.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
+  ws.getRow(2).height = 22;
+
+  ws.getRow(3).height = 10;
+
+  // Table Headers (Row 4)
+  const headerRowIdx = 4;
+  const headers = ['Weight', 'Feature', 'Scoring Instructions', 'Score', 'Top Possible Score', 'Justification / Explanation'];
+  const headerRow = ws.getRow(headerRowIdx);
+  headerRow.height = 26;
+  headers.forEach((h, i) => {
+    const cell = headerRow.getCell(i + 1);
+    cell.value = h;
+    cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: midGreen } };
+    cell.alignment = {
+      vertical: 'middle',
+      horizontal: (i === 0 || i === 3 || i === 4) ? 'center' : 'left',
+      wrapText: true
+    };
+    cell.border = thinBorder;
+  });
+
+  // Feature Rows (starting Row 5)
+  const firstFeatRow = 5;
+  currentConfig.features.forEach((f, idx) => {
+    const rIdx = firstFeatRow + idx;
+    const row = ws.getRow(rIdx);
+    const scoreVal = parseFloat(document.getElementById(`score_${idx}`).value) || 0;
+    const justVal = document.getElementById(`just_${idx}`).value.trim();
+
+    row.getCell(1).value = Number(f.weight);
+    row.getCell(2).value = f.feature;
+    row.getCell(3).value = f.instructions;
+    row.getCell(4).value = Number(scoreVal);
+    row.getCell(5).value = Number(f.topScore);
+    row.getCell(6).value = justVal;
+
+    const fill = idx % 2 === 1 ? { type: 'pattern', pattern: 'solid', fgColor: { argb: zebraFill } } : null;
+
+    for (let c = 1; c <= 6; c++) {
+      const cell = row.getCell(c);
+      cell.font = { name: 'Calibri', size: 10, bold: (c === 2 || c === 4) };
+      if (fill) cell.fill = fill;
+      cell.border = thinBorder;
+      cell.alignment = {
+        vertical: 'top',
+        horizontal: (c === 1 || c === 4 || c === 5) ? 'center' : 'left',
+        wrapText: true
+      };
+    }
+    row.getCell(1).numFmt = '0.##';
+    row.getCell(4).numFmt = '0.##';
+    row.getCell(5).numFmt = '0.##';
+
+    // Estimate row height for wrapped instructions
+    const lines = Math.max(2, Math.ceil(f.instructions.length / 68), Math.ceil(justVal.length / 45));
+    row.height = Math.min(110, lines * 15 + 8);
+  });
+
+  const lastFeatRow = firstFeatRow + currentConfig.features.length - 1;
+  const totalRowIdx = lastFeatRow + 1;
+
+  // Weighted Totals Row
+  const totalRow = ws.getRow(totalRowIdx);
+  totalRow.height = 24;
+  totalRow.getCell(2).value = 'Weighted Totals';
+  totalRow.getCell(4).value = { formula: `SUMPRODUCT(A${firstFeatRow}:A${lastFeatRow},D${firstFeatRow}:D${lastFeatRow})` };
+  totalRow.getCell(5).value = { formula: `SUMPRODUCT(A${firstFeatRow}:A${lastFeatRow},E${firstFeatRow}:E${lastFeatRow})` };
+
+  for (let c = 1; c <= 6; c++) {
+    const cell = totalRow.getCell(c);
+    cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: darkGreen } };
+    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: lightGreen } };
+    cell.border = thinBorder;
+    cell.alignment = { vertical: 'middle', horizontal: (c === 4 || c === 5) ? 'center' : 'left' };
+  }
+  totalRow.getCell(4).numFmt = '0.00';
+  totalRow.getCell(5).numFmt = '0.00';
+
+  // Calculation Summary Block (matches structure cleanly with live formulas)
+  const calcStartRow = totalRowIdx + 2;
+  const subjectSqft = Math.max(0, parseFloat(document.getElementById('subjectSqft').value) || 0);
+  const mod1 = parseFloat(document.getElementById('mod1Val').value) || 0;
+  const mod2 = parseFloat(document.getElementById('mod2Val').value) || 0;
+  const mod3 = parseFloat(document.getElementById('mod3Val').value) || 0;
+  const note1 = document.getElementById('mod1Note').value.trim();
+  const note2 = document.getElementById('mod2Note').value.trim();
+  const note3 = document.getElementById('mod3Note').value.trim();
+
+  const rPct = calcStartRow;
+  const rSubjSqft = calcStartRow + 1;
+  const rTopPsf = calcStartRow + 2;
+  const rBaseSqft = calcStartRow + 3;
+  const rPerSqftMod = calcStartRow + 4;
+  const rDiffSqft = calcStartRow + 5;
+  const rPsfMod = calcStartRow + 6;
+  const rSubjPsf = calcStartRow + 7;
+  const rMod1 = calcStartRow + 8;
+  const rMod2 = calcStartRow + 9;
+  const rMod3 = calcStartRow + 10;
+  const rFinal = calcStartRow + 11;
+
+  const calcRows = [
+    {
+      row: rPct,
+      label: 'Percentile ranking (score / possible score)',
+      val: { formula: `D${totalRowIdx}/E${totalRowIdx}` },
+      fmt: '0.0%',
+      note: 'Your weighted score vs. a perfect score'
+    },
+    {
+      row: rSubjSqft,
+      label: 'Subject square footage',
+      val: subjectSqft,
+      fmt: '#,##0',
+      note: "Your building's square footage measurement"
+    },
+    {
+      row: rTopPsf,
+      label: 'Adjusted top price / sq foot of any regular sized house',
+      val: Number(currentConfig.params.top_price_per_sqft),
+      fmt: '$#,##0.00',
+      note: 'Baseline top price/sq ft provided by DRLT'
+    },
+    {
+      row: rBaseSqft,
+      label: 'Baseline house square footage',
+      val: Number(currentConfig.params.baseline_sqft),
+      fmt: '#,##0',
+      note: 'Typical ecovillage house square footage'
+    },
+    {
+      row: rPerSqftMod,
+      label: 'Per square foot modifier',
+      val: Number(currentConfig.params.per_sqft_modifier),
+      fmt: '0.000000',
+      note: 'Rate of PSF adjustment per sq ft variance from baseline'
+    },
+    {
+      row: rDiffSqft,
+      label: 'Difference in SF vs baseline SF',
+      val: { formula: `C${rSubjSqft}-C${rBaseSqft}` },
+      fmt: '+#,##0;-#,##0;0',
+      note: 'Subject property variance from typical square footage'
+    },
+    {
+      row: rPsfMod,
+      label: 'Price / SF modifier (capped at ±30%)',
+      val: { formula: `MEDIAN(-0.3,-(C${rDiffSqft}*C${rPerSqftMod}),0.3)` },
+      fmt: '+0.00%;-0.00%;0.00%',
+      note: 'Smaller homes gain PSF; larger homes decrease PSF (capped ±30%)'
+    },
+    {
+      row: rSubjPsf,
+      label: 'Subject target price / sq foot',
+      val: { formula: `(C${rTopPsf}*C${rPct})*(1+C${rPsfMod})` },
+      fmt: '$#,##0.00',
+      note: 'Suggested price / sq ft based on ranking and size'
+    },
+    {
+      row: rMod1,
+      label: 'Flat sale price modifier 1',
+      val: mod1,
+      fmt: '$#,##0.00;($#,##0.00);"-"',
+      note: note1
+    },
+    {
+      row: rMod2,
+      label: 'Flat sale price modifier 2',
+      val: mod2,
+      fmt: '$#,##0.00;($#,##0.00);"-"',
+      note: note2
+    },
+    {
+      row: rMod3,
+      label: 'Flat sale price modifier 3',
+      val: mod3,
+      fmt: '$#,##0.00;($#,##0.00);"-"',
+      note: note3
+    },
+    {
+      row: rFinal,
+      label: 'Subject target sale price',
+      val: { formula: `SUM(C${rSubjSqft}*C${rSubjPsf},C${rMod1}:C${rMod3})` },
+      fmt: '$#,##0.00',
+      note: 'Target sale price should be at or below this amount',
+      isFinal: true
+    }
+  ];
+
+  calcRows.forEach(item => {
+    const row = ws.getRow(item.row);
+    row.height = item.isFinal ? 28 : 21;
+    ws.mergeCells(`A${item.row}:B${item.row}`);
+    ws.mergeCells(`D${item.row}:F${item.row}`);
+
+    const lblCell = row.getCell(1);
+    const valCell = row.getCell(3);
+    const noteCell = row.getCell(4);
+
+    lblCell.value = item.label;
+    valCell.value = item.val;
+    valCell.numFmt = item.fmt;
+    noteCell.value = item.note;
+
+    for (let c = 1; c <= 6; c++) {
+      const cell = row.getCell(c);
+      cell.border = thinBorder;
+      cell.alignment = {
+        vertical: 'middle',
+        horizontal: c === 3 ? 'right' : 'left',
+        wrapText: true
+      };
+      if (item.isFinal) {
+        cell.font = { name: 'Calibri', size: 12, bold: true, color: { argb: 'FFFFFFFF' } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: darkGreen } };
+      } else {
+        cell.font = {
+          name: 'Calibri',
+          size: 10,
+          bold: (c === 3),
+          italic: (c >= 4),
+          color: { argb: c >= 4 ? 'FF56635B' : 'FF1E2621' }
+        };
+        if (item.row === rSubjPsf) {
+          cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: accentFill } };
+        }
+      }
+    }
+  });
+
+  // Column widths
+  ws.columns = [
+    { width: 10 },
+    { width: 32 },
+    { width: 58 },
+    { width: 12 },
+    { width: 16 },
+    { width: 42 }
+  ];
+
+  // Hidden Machine-Readable Spec & State Sheet for strict reload validation
+  const metaSheet = wb.addWorksheet('_FMV_Spec', { state: 'veryHidden' });
+  const payload = {
+    specHash: currentConfig.specHash,
+    exportedAt: new Date().toISOString(),
+    meta: {
+      propertyName: propName === 'Unspecified Property' ? '' : propName,
+      assessorName: assessor === 'Unspecified' ? '' : assessor,
+      assessmentDate: assessDate
+    },
+    features: currentConfig.features.map((f, idx) => ({
+      feature: f.feature,
+      weight: f.weight,
+      topScore: f.topScore,
+      score: parseFloat(document.getElementById(`score_${idx}`).value) || 0,
+      justification: document.getElementById(`just_${idx}`).value
+    })),
+    params: currentConfig.params,
+    inputs: {
+      subjectSqft,
+      modifiers: [
+        { value: mod1, note: note1 },
+        { value: mod2, note: note2 },
+        { value: mod3, note: note3 }
+      ]
+    }
+  };
+
+  metaSheet.getCell('A1').value = 'FMV_SPEC_HASH';
+  metaSheet.getCell('B1').value = currentConfig.specHash;
+  metaSheet.getCell('A2').value = 'FMV_PAYLOAD_JSON';
+  metaSheet.getCell('B2').value = JSON.stringify(payload);
+
+  // Download file
+  const buffer = await wb.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  });
+  const safeName = (propName === 'Unspecified Property' ? 'FMV-Valuation' : propName)
+    .replace(/[^a-z0-9-_]+/gi, '-')
+    .replace(/^-+|-+$/g, '');
+  const filename = `${safeName}-${assessDate}.xlsx`;
+
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(link.href);
+
+  showBanner('success', `Exported "${filename}" (Spec ID: ${currentConfig.specHash}).`);
+}
+
+// Load and strictly validate a previously exported .xlsx against current CSV specs
+async function handleXlsxUpload(event) {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+
+  clearBanner();
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(arrayBuffer);
+
+    const metaSheet = wb.getWorksheet('_FMV_Spec');
+    if (!metaSheet) {
+      showBanner(
+        'error',
+        `Rejected "${file.name}": This spreadsheet does not contain an FMV calculator spec signature (it may be an older manual template or from a different workbook).`
+      );
+      return;
+    }
+
+    const fileSpecHash = String(metaSheet.getCell('B1').value || '').trim();
+    const rawJson = String(metaSheet.getCell('B2').value || '').trim();
+
+    if (!fileSpecHash || !rawJson) {
+      showBanner('error', `Rejected "${file.name}": Missing embedded spec metadata.`);
+      return;
+    }
+
+    let payload;
+    try {
+      payload = JSON.parse(rawJson);
+    } catch (e) {
+      showBanner('error', `Rejected "${file.name}": Corrupted embedded spec metadata.`);
+      return;
+    }
+
+    // Recompute hash from payload's features & params AND compare with currentConfig.specHash
+    const recomputedFromPayload = computeSpecHash(payload.features || [], payload.params || {});
+
+    if (fileSpecHash !== currentConfig.specHash || recomputedFromPayload !== currentConfig.specHash) {
+      showBanner(
+        'error',
+        `Rejected "${file.name}": Spec mismatch! Saved file uses spec "${fileSpecHash}", but the current calculator configuration is "${currentConfig.specHash}" (weights, features, max scores, or baseline parameters have changed).`
+      );
+      return;
+    }
+
+    // Double-check feature names & order match 1-to-1
+    if (!Array.isArray(payload.features) || payload.features.length !== currentConfig.features.length) {
+      showBanner('error', `Rejected "${file.name}": Feature count does not match current configuration.`);
+      return;
+    }
+
+    for (let i = 0; i < currentConfig.features.length; i++) {
+      const cur = currentConfig.features[i];
+      const saved = payload.features[i];
+      if (
+        cur.feature.trim() !== String(saved.feature || '').trim() ||
+        Number(cur.weight) !== Number(saved.weight) ||
+        Number(cur.topScore) !== Number(saved.topScore)
+      ) {
+        showBanner(
+          'error',
+          `Rejected "${file.name}": Feature "${cur.feature}" does not match current CSV weights or max score.`
+        );
+        return;
+      }
+    }
+
+    // Populate form fields
+    document.getElementById('propertyName').value = payload.meta?.propertyName || '';
+    document.getElementById('assessorName').value = payload.meta?.assessorName || '';
+    if (payload.meta?.assessmentDate) {
+      document.getElementById('assessmentDate').value = payload.meta.assessmentDate;
+    }
+
+    payload.features.forEach((savedFeat, idx) => {
+      const scoreInput = document.getElementById(`score_${idx}`);
+      const justInput = document.getElementById(`just_${idx}`);
+      if (scoreInput) scoreInput.value = savedFeat.score ?? 0;
+      if (justInput) justInput.value = savedFeat.justification ?? '';
+    });
+
+    if (payload.inputs) {
+      document.getElementById('subjectSqft').value = payload.inputs.subjectSqft ?? 300;
+      const mods = payload.inputs.modifiers || [];
+      [0, 1, 2].forEach(i => {
+        document.getElementById(`mod${i + 1}Val`).value = mods[i]?.value ?? 0;
+        document.getElementById(`mod${i + 1}Note`).value = mods[i]?.note ?? '';
+      });
+    }
+
+    recalculate();
+    showBanner('success', `Loaded "${file.name}" — verified against current spec (${currentConfig.specHash}).`);
+  } catch (err) {
+    console.error(err);
+    showBanner('error', `Could not read "${file.name}": ${err.message}`);
+  }
+}
+
+// Allow loading an updated fmv-config.csv directly in browser
+async function handleCsvUpload(event) {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+
+  clearBanner();
+  try {
+    const text = await file.text();
+    loadConfigFromCsvText(text, file.name);
+    showBanner('success', `Loaded configuration from "${file.name}" (New Spec ID: ${currentConfig.specHash}).`);
+  } catch (err) {
+    showBanner('error', `Invalid CSV configuration: ${err.message}`);
+  }
+}
+
+function downloadCurrentCsv() {
+  const blob = new Blob([currentConfig.rawCsv], { type: 'text/csv;charset=utf-8;' });
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'fmv-config.csv';
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+function resetForm() {
+  document.getElementById('propertyName').value = '';
+  document.getElementById('assessorName').value = '';
+  document.getElementById('assessmentDate').value = getLocalTodayString();
+  document.getElementById('subjectSqft').value = 300;
+  [1, 2, 3].forEach(i => {
+    document.getElementById(`mod${i}Val`).value = 0;
+    document.getElementById(`mod${i}Note`).value = '';
+  });
+  renderFeatures();
+  recalculate();
+  clearBanner();
+}
+
+// Bootstrap: try fetching ./fmv-config.csv first (when hosted on web/local server), fallback to embedded CSV
+(async function init() {
+  try {
+    const resp = await fetch('./fmv-config.csv', { cache: 'no-store' });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const text = await resp.text();
+    loadConfigFromCsvText(text, 'fmv-config.csv (live)');
+  } catch (e) {
+    loadConfigFromCsvText(EMBEDDED_DEFAULT_CSV, 'fmv-config.csv (bundled fallback)');
+  }
+})();
+</script>
+</body>
+</html>
